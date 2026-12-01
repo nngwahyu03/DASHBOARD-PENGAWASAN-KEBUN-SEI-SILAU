@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DashBoard Pengawasan Kebun Sei Silau (1KSL)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --navy-dark: #051f4c;
+      --navy-mid: #083072;
+      --navy-card: #0b3c8a;
+      --accent-blue: #1d6fe8;
+      --accent-gold: #f5b727;
+      --accent-red: #d93848;
+      --bg-page: #041738;
+      --border-soft: rgba(255, 255, 255, 0.14);
+      --text-main: #ffffff;
+      --text-muted: #b8cae8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.4;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 1fr 250px;
+      min-height: 100vh;
+      gap: 12px;
+      padding: 12px;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+
+    .main-panel {
+      background: linear-gradient(180deg, var(--navy-mid) 0%, var(--navy-dark) 100%);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 10px;
+    }
+
+    .top-bar h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .meta-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge-active {
+      background: rgba(29, 111, 232, 0.35);
+      border-color: #4f94ff;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .kpi-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--navy-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .kpi-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 4px;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .kpi-sub-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .kpi-val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .kpi-diff {
+      margin-top: 6px;
+      font-size: 0.74rem;
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+    }
+
+    .right-workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chart-card {
+      background: rgba(5, 24, 58, 0.78);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 230px;
+      width: 100%;
+    }
+
+    .tables-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .table-card {
+      background: rgba(5, 24, 58, 0.78);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 10px;
+      overflow-x: auto;
+    }
+
+    .table-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #e6f0ff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.74rem;
+    }
+
+    th, td {
+      padding: 5px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+
+    th {
+      text-align: left;
+      color: var(--text-muted);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    td.num, th.num { text-align: right; }
+
+    tr.row-highlight {
+      background: rgba(245, 183, 39, 0.16);
+    }
+
+    tr.row-total {
+      font-weight: 700;
+      background: rgba(29, 111, 232, 0.22);
+    }
+
+    .status-over {
+      background: var(--accent-red);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.68rem;
+    }
+
+    .status-ok {
+      background: rgba(46, 204, 113, 0.2);
+      color: #7ef2ad;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+    }
+
+    /* Slicer Sidebar di Sebelah Kanan */
+    .slicer-sidebar {
+      background: #072861;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: fit-content;
+      position: sticky;
+      top: 12px;
+    }
+
+    .slicer-sidebar-header {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--accent-gold);
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 6px;
+    }
+
+    .slicer-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .slicer-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .slicer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slicer-btn {
+      width: 100%;
+      text-align: left;
+      padding: 6px 9px;
+      font-size: 0.76rem;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .slicer-btn:hover {
+      background: rgba(29, 111, 232, 0.35);
+    }
+
+    .slicer-btn.active {
+      background: var(--accent-blue);
+      border-color: #76abff;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(118, 171, 255, 0.35);
+    }
+
+    @media (max-width: 1100px) {
+      .content-grid, .tables-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .slicer-sidebar { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- AREA UTAMA DASHBOARD -->
+    <main class="main-panel">
+      <div class="top-bar">
+        <div>
+          <h1>DashBoard Pengawasan Kebun Sei Silau (1KSL)</h1>
+        </div>
+        <div class="meta-badges">
+          <span class="badge badge-active" id="active-summary">October | Kelapa Sawit | Laba Rugi</span>
+          <span class="badge" id="data-source-badge">Memuat Excel...</span>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <!-- KOLOM KPI KIRI -->
+        <section class="kpi-column">
+          <div class="kpi-card">
+            <div class="kpi-title">Produksi (Ton)</div>
+            <div class="kpi-row">
+              <div>
+                <div class="kpi-sub-label">Bulan Ini</div>
+                <div class="kpi-val" id="kpi-prod-bln">0,00</div>
+              </div>
+              <div>
+                <div class="kpi-sub-label">Sd. Bulan</div>
+                <div class="kpi-val" id="kpi-prod-sd">0,00</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-title">Cash Cost (Rp.000)</div>
+            <div class="kpi-row">
+              <div>
+                <div class="kpi-sub-label">Bulan Ini</div>
+                <div class="kpi-val" id="kpi-cc-bln">0</div>
+              </div>
+              <div>
+                <div class="kpi-sub-label">Sd. Bulan</div>
+                <div class="kpi-val" id="kpi-cc-sd">0</div>
+              </div>
+            </div>
+            <div class="kpi-diff">
+              <span id="kpi-cc-selisih-bln">Selisih Bln: 0</span>
+              <span id="kpi-cc-selisih-sd">Sd: 0</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-title">Cash Cost/Kg (Rp/Kg)</div>
+            <div class="kpi-row">
+              <div>
+                <div class="kpi-sub-label">Bulan Ini</div>
+                <div class="kpi-val" id="kpi-rpkg-bln">0</div>
+              </div>
+              <div>
+                <div class="kpi-sub-label">Sd. Bulan</div>
+                <div class="kpi-val" id="kpi-rpkg-sd">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-title">Laba Rugi (Rp.000)</div>
+            <div class="kpi-row">
+              <div>
+                <div class="kpi-sub-label">Bulan Ini</div>
+                <div class="kpi-val" id="kpi-lr-bln">0</div>
+              </div>
+              <div>
+                <div class="kpi-sub-label">Sd. Bulan</div>
+                <div class="kpi-val" id="kpi-lr-sd">0</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- GRAFIK & TABEL KANAN-TENGAH -->
+        <section class="right-workspace">
+          <div class="chart-card">
+            <div class="chart-header">
+              <span id="chart-title">Tren Laba Rugi - Kelapa Sawit (Juta Rp)</span>
+              <span id="chart-unit" style="font-size:0.75rem;color:var(--text-muted);">Tahun 2026</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="trenChart"></canvas>
+            </div>
+          </div>
+
+          <div class="tables-grid">
+            <div class="table-card">
+              <div class="table-title" id="cost-table-title">Realisasi Biaya Operasional Sd. Bulan (Rp.000)</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kategori Biaya</th>
+                    <th class="num">Sd. Realisasi</th>
+                    <th class="num">RKAP</th>
+                    <th class="num">Selisih</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="cost-table-body"></tbody>
+              </table>
+            </div>
+
+            <div class="table-card">
+              <div class="table-title" id="budget-table-title">Pengawasan Anggaran Barang &amp; Jasa (Rp)</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Uraian Pekerjaan</th>
+                    <th class="num">Anggaran</th>
+                    <th class="num">Permintaan Sd.</th>
+                    <th class="num">Sisa</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="budget-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- PANEL SLICER DI SEBELAH KANAN -->
+    <aside class="slicer-sidebar">
+      <div class="slicer-sidebar-header">Panel Filter / Slicer</div>
+
+      <div class="slicer-group">
+        <div class="slicer-label">Bulan</div>
+        <div class="slicer-list" id="slicer-bulan"></div>
+      </div>
+
+      <div class="slicer-group">
+        <div class="slicer-label">Budidaya</div>
+        <div class="slicer-list" id="slicer-budidaya"></div>
+      </div>
+
+      <div class="slicer-group">
+        <div class="slicer-label">Tren</div>
+        <div class="slicer-list" id="slicer-tren"></div>
+      </div>
+
+      <div class="slicer-group">
+        <div class="slicer-label">Kategori</div>
+        <div class="slicer-list" id="slicer-kategori"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const BULAN_LIST = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const BUDIDAYA_LIST = ["Kelapa Sawit", "Karet", "Pabrik Karet"];
+    const TREN_LIST = ["Produksi", "Cash Cost", "Laba Rugi"];
+    const KATEGORI_LIST = [
+      "TM. Kelapa Sawit", "TM. Karet", "Overhead", "Admi. Umum", "Pabrik Karet"
+    ];
+
+    const state = {
+      bulan: "October",
+      budidaya: "Kelapa Sawit",
+      tren: "Laba Rugi",
+      kategori: "Admi. Umum"
+    };
+
+    // Data awal fallback sesuai sheet workbook
+    let store = {
+      tren: [
+        { bulan: "Jan", prod_sawit: 2829.66, prod_karet: 152.089, prod_ppk: 221.424, cc_sawit: 3604.64, cc_karet: 3331.81, cc_ppk: 575.26, lr_sawit: 4708.27, lr_karet: 627.79 },
+        { bulan: "Feb", prod_sawit: 2756.10, prod_karet: 114.005, prod_ppk: 141.513, cc_sawit: 3927.51, cc_karet: 3773.26, cc_ppk: 543.72, lr_sawit: 3975.32, lr_karet: 74.41 },
+        { bulan: "Mar", prod_sawit: 2799.33, prod_karet: 58.507,  prod_ppk: 43.924,  cc_sawit: 4378.73, cc_karet: 3671.71, cc_ppk: 398.27, lr_sawit: 4010.07, lr_karet: -1042.97 },
+        { bulan: "Apr", prod_sawit: 3311.44, prod_karet: 65.394,  prod_ppk: 47.432,  cc_sawit: 6701.84, cc_karet: 2748.27, cc_ppk: 307.98, lr_sawit: 4564.06, lr_karet: -1559.26 },
+        { bulan: "Mei", prod_sawit: 3437.77, prod_karet: 81.163,  prod_ppk: 60.851,  cc_sawit: 5308.57, cc_karet: 2820.82, cc_ppk: 314.94, lr_sawit: 6194.54, lr_karet: -1109.54 },
+        { bulan: "Jun", prod_sawit: 3929.90, prod_karet: 111.084, prod_ppk: 81.039,  cc_sawit: 5789.46, cc_karet: 3469.33, cc_ppk: 363.82, lr_sawit: 7699.42, lr_karet: -593.55 },
+        { bulan: "Jul", prod_sawit: 4236.60, prod_karet: 118.977, prod_ppk: 88.247,  cc_sawit: 4550.11, cc_karet: 2793.92, cc_ppk: 343.26, lr_sawit: 5452.37, lr_karet: 297.33 },
+        { bulan: "Ags", prod_sawit: 4379.98, prod_karet: 119.827, prod_ppk: 177.161, cc_sawit: 4675.92, cc_karet: 3553.42, cc_ppk: 550.60, lr_sawit: 13702.55, lr_karet: 1092.35 },
+        { bulan: "Sep", prod_sawit: 4430.56, prod_karet: 111.487, prod_ppk: 149.777, cc_sawit: 7343.28, cc_karet: 4062.79, cc_ppk: 898.89, lr_sawit: 14113.87, lr_karet: 1211.10 },
+        { bulan: "Okt", prod_sawit: 4711.89, prod_karet: 96.737,  prod_ppk: 119.168, cc_sawit: 4649.07, cc_karet: 2775.29, cc_ppk: 382.33, lr_sawit: 11559.24, lr_karet: -263.70 },
+        { bulan: "Nop", prod_sawit: 0,       prod_karet: 0,       prod_ppk: 0,       cc_sawit: 0,       cc_karet: 0,       cc_ppk: 0,      lr_sawit: 0,        lr_karet: 0 },
+        { bulan: "Des", prod_sawit: 0,       prod_karet: 0,       prod_ppk: 0,       cc_sawit: 0,       cc_karet: 0,       cc_ppk: 0,      lr_sawit: 0,        lr_karet: 0 }
+      ],
+      sawit: {
+        October: {
+          prod_bln: 4711.89, prod_sd: 36823.23,
+          items: [
+            { kategori: "Gaji, Tunj. Karpim",     bln_real: 135420.10, bln_rpkg: 103.36,  bln_rkap: 175117.40, sd_real: 1587048.27,  sd_rpkg: 157.20,  sd_rkap: 1751174.00 },
+            { kategori: "Pemel. Tanaman",        bln_real: 642110.45, bln_rpkg: 490.12,  bln_rkap: 817638.70, sd_real: 7164162.77,  sd_rpkg: 709.61,  sd_rkap: 8176387.00 },
+            { kategori: "Pemupukan",             bln_real: 512340.20, bln_rpkg: 391.07,  bln_rkap: 1961032.00,sd_real: 7576837.29,  sd_rpkg: 750.48,  sd_rkap: 19610320.00 },
+            { kategori: "Panen",                 bln_real: 1420890.50,bln_rpkg: 1084.55, bln_rkap: 1548671.20,sd_real: 13619042.75, sd_rpkg: 1349.00, sd_rkap: 15486712.00 },
+            { kategori: "Pengangkutan ke Pabrik",bln_real: 310450.11, bln_rpkg: 236.96,  bln_rkap: 426976.80, sd_real: 3237157.72,  sd_rpkg: 320.67,  sd_rkap: 4269768.00 },
+            { kategori: "Biaya Overhead",        bln_real: 1185200.30,bln_rpkg: 904.63,  bln_rkap: 1193248.30,sd_real: 12647714.85, sd_rpkg: 1252.75, sd_rkap: 11932483.00 },
+            { kategori: "Pengolahan",            bln_real: 441718.61, bln_rpkg: 337.16,  bln_rkap: 484562.10, sd_real: 5097170.12,  sd_rpkg: 504.92,  sd_rkap: 4845621.00 },
+            { kategori: "Total Cash Cost",       bln_real: 4649070.66,bln_rpkg: 3548.40, bln_rkap: 5122044.00,sd_real: 50929133.76, sd_rpkg: 5044.81, sd_rkap: 66072465.00 },
+            { kategori: "Penyusutan",            bln_real: 810200.00, bln_rpkg: 618.40,  bln_rkap: 781261.90, sd_real: 8206988.57,  sd_rpkg: 812.90,  sd_rkap: 7812619.00 },
+            { kategori: "Total Incl. Penyusutan",bln_real: 5459270.66,bln_rpkg: 4166.80, bln_rkap: 5903305.90,sd_real: 59136122.33, sd_rpkg: 5857.71, sd_rkap: 73885084.00 },
+            { kategori: "Biaya Adm. Umum",       bln_real: 245100.00, bln_rpkg: 187.10,  bln_rkap: 271185.40, sd_real: 2603245.63,  sd_rpkg: 257.85,  sd_rkap: 2711854.00 },
+            { kategori: "Laba Rugi",             bln_real: 11559241.22,bln_rpkg: 0,      bln_rkap: 0,         sd_real: 75979715.69, sd_rpkg: 0,       sd_rkap: 0 }
+          ]
+        }
+      },
+      karet: {},
+      ppk: {},
+      pengawasan: [
+        { kategori: "TM. Karet", uraian: "kr.Pemel. Tan. Menghasilkan", anggaran: 1871897000, permintaan_sd: 485486162, sisa: 1386410838, status: "Process" },
+        { kategori: "TM. Karet", uraian: "kr.Panen", anggaran: 4584322000, permintaan_sd: 4759455314, sisa: -175133314, status: "Over Budget" },
+        { kategori: "TM. Karet", uraian: "kr.Pengangkutan ke Pabrik", anggaran: 1286603000, permintaan_sd: 1008153000, sisa: 278450000, status: "Process" },
+        { kategori: "TM. Kelapa Sawit", uraian: "ks.Pemel. Tan. Menghasilkan", anggaran: 8984705000, permintaan_sd: 2607064433, sisa: 6377640567, status: "Process" },
+        { kategori: "TM. Kelapa Sawit", uraian: "ks.Pemupukan", anggaran: 30326451000, permintaan_sd: 27692188146, sisa: 2634262854, status: "Process" },
+        { kategori: "TM. Kelapa Sawit", uraian: "ks.Panen", anggaran: 522208000, permintaan_sd: 4907199, sisa: 517300801, status: "Process" },
+        { kategori: "TM. Kelapa Sawit", uraian: "ks.Pengangkutan ke Pabrik", anggaran: 3154770000, permintaan_sd: 2681555000, sisa: 473215000, status: "Process" },
+        { kategori: "Overhead", uraian: "ov.Beban Pemel. bangunan rumah", anggaran: 365410000, permintaan_sd: 18631917, sisa: 346778083, status: "Process" }
+      ]
+    };
+
+    let chartInstance = null;
+
+    function fmtNum(val, dec = 0) {
+      const n = Number(val || 0);
+      return n.toLocaleString("id-ID", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function renderSlicers() {
+      const buildGroup = (containerId, items, key) => {
+        const el = document.getElementById(containerId);
+        el.innerHTML = "";
+        items.forEach(item => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "slicer-btn" + (state[key] === item ? " active" : "");
+          btn.textContent = item;
+          btn.addEventListener("click", () => {
+            state[key] = item;
+            renderSlicers();
+            renderDashboard();
+          });
+          el.appendChild(btn);
+        });
+      };
+
+      buildGroup("slicer-bulan", BULAN_LIST, "bulan");
+      buildGroup("slicer-budidaya", BUDIDAYA_LIST, "budidaya");
+      buildGroup("slicer-tren", TREN_LIST, "tren");
+      buildGroup("slicer-kategori", KATEGORI_LIST, "kategori");
+    }
+
+    function getActiveBudidayaData() {
+      const mapKey = state.budidaya === "Kelapa Sawit" ? "sawit" : (state.budidaya === "Karet" ? "karet" : "ppk");
+      const dataset = store[mapKey] || {};
+      return dataset[state.bulan] || store.sawit.October;
+    }
+
+    function renderKPIs(mData) {
+      const items = mData.items || [];
+      const findItem = (name) => items.find(i => i.kategori.toLowerCase().includes(name.toLowerCase())) || {};
+      const ccItem = findItem("Total Cash Cost");
+      const lrItem = findItem("Laba Rugi");
+
+      const selisihBln = (ccItem.bln_real || 0) - (ccItem.bln_rkap || 0);
+      const selisihSd  = (ccItem.sd_real || 0)  - (ccItem.sd_rkap || 0);
+
+      document.getElementById("kpi-prod-bln").textContent = fmtNum(mData.prod_bln, 2);
+      document.getElementById("kpi-prod-sd").textContent  = fmtNum(mData.prod_sd, 2);
+
+      document.getElementById("kpi-cc-bln").textContent = fmtNum(ccItem.bln_real, 0);
+      document.getElementById("kpi-cc-sd").textContent  = fmtNum(ccItem.sd_real, 0);
+      document.getElementById("kpi-cc-selisih-bln").textContent = `Selisih Bln: ${fmtNum(selisihBln, 0)}`;
+      document.getElementById("kpi-cc-selisih-sd").textContent  = `Sd: ${fmtNum(selisihSd, 0)}`;
+
+      document.getElementById("kpi-rpkg-bln").textContent = fmtNum(ccItem.bln_rpkg, 0);
+      document.getElementById("kpi-rpkg-sd").textContent  = fmtNum(ccItem.sd_rpkg, 0);
+
+      document.getElementById("kpi-lr-bln").textContent = fmtNum(lrItem.bln_real, 0);
+      document.getElementById("kpi-lr-sd").textContent  = fmtNum(lrItem.sd_real, 0);
+    }
+
+    function renderChart() {
+      const labels = store.tren.map(r => r.bulan);
+      let series = [];
+      let unitLabel = "Juta Rp";
+
+      const isSawit = state.budidaya === "Kelapa Sawit";
+      const isKaret = state.budidaya === "Karet";
+
+      if (state.tren === "Produksi") {
+        unitLabel = "Ton";
+        series = store.tren.map(r => isSawit ? r.prod_sawit : (isKaret
